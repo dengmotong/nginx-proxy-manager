@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import app from "./app.js";
+import { startForwardAuthServer } from "./forward-auth.js";
 import internalCertificate from "./internal/certificate.js";
 import internalIpRanges from "./internal/ip_ranges.js";
 import { global as logger } from "./logger.js";
@@ -32,6 +33,10 @@ async function appStart() {
 
 			const server = app.listen(3000, () => {
 				logger.info(`Backend PID ${process.pid} listening on port 3000 ...`);
+
+				startForwardAuthServer().catch((err) => {
+					logger.error("Forward auth listener failed:", err.message);
+				});
 
 				process.on("SIGTERM", () => {
 					logger.info(`PID ${process.pid} received SIGTERM`);

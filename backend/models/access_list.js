@@ -52,7 +52,7 @@ class AccessList extends Model {
 	}
 
 	static get jsonAttributes() {
-		return ["meta"];
+		return ["meta", "forward_auth"];
 	}
 
 	static get relationMappings() {

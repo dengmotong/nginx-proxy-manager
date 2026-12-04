@@ -13,6 +13,26 @@ import certificateModel from "../models/certificate.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
+/**
+ * Records an access list that authenticates through an external forward-auth service, so the
+ * proxy host template can write one internal location per list. A host and its custom locations
+ * may use different lists, hence the list and the dedupe.
+ *
+ * @param   {Object}  host
+ * @param   {Object}  [accessList]
+ */
+const collectForwardAuthList = (host, accessList) => {
+	if (accessList?.auth_mode !== "forward_auth" || !accessList.forward_auth?.verify_url) {
+		return;
+	}
+	if (!Array.isArray(host.forward_auth_lists)) {
+		host.forward_auth_lists = [];
+	}
+	if (!host.forward_auth_lists.some((list) => list.id === accessList.id)) {
+		host.forward_auth_lists.push(accessList);
+	}
+};
+
 const internalNginx = {
 	/**
 	 * This will:
@@ -231,6 +251,8 @@ const internalNginx = {
 						locationCopy.forward_path = `/${splitted.join("/")}`;
 					}
 
+					collectForwardAuthList(host, locationCopy.access_list);
+
 					renderedLocations += await renderEngine.parseAndRender(template, locationCopy);
 				}
 			};
@@ -273,6 +295,9 @@ const internalNginx = {
 
 			let locationsPromise;
 			let origLocations;
+
+			// Filled in by renderLocations() (custom locations) and below (the host's own list)
+			host.forward_auth_lists = [];
 
 			// Manipulate the data a bit before sending it to the template
 			if (nice_host_type !== "default") {
@@ -320,6 +345,9 @@ const internalNginx = {
 
 			locationsPromise
 				.then(() => {
+					// The host's own list may also authenticate through forward auth
+					collectForwardAuthList(host, host.access_list);
+
 					renderEngine
 						.parseAndRender(template, host)
 						.then((config_text) => {
@@ -383,7 +411,11 @@ const internalNginx = {
 				logger.error(
 					`Proxy Host #${host.id} references Access List #${host.access_list_id} which does not exist, all access will be denied`,
 				);
-			} else if (!host.access_list.clients.length && !host.access_list.items.length) {
+			} else if (
+				host.access_list.auth_mode !== "forward_auth" &&
+				!host.access_list.clients.length &&
+				!host.access_list.items.length
+			) {
 				logger.warn(
 					`Proxy Host #${host.id} uses Access List #${host.access_list_id} which has no clients or authorizations, no access restrictions will apply`,
 				);

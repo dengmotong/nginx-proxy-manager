@@ -69,6 +69,9 @@
 						"advanced_config": {
 							"$ref": "../../../components/proxy-host-object.json#/properties/advanced_config"
 						},
+						"sso_users": {
+							"$ref": "../../../components/proxy-host-object.json#/properties/sso_users"
+						},
 						"enabled": {
 							"$ref": "../../../components/proxy-host-object.json#/properties/enabled"
 						},

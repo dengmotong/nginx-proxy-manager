@@ -65,6 +65,63 @@
 	"access-list.auth-count": {
 		"defaultMessage": "{count} {count, plural, one {kasutaja} other {kasutajat}}"
 	},
+	"access-list.auth-mode": {
+		"defaultMessage": "Autentimine"
+	},
+	"access-list.auth-mode.basic": {
+		"defaultMessage": "Kohalikud kasutajad (HTTP Basic Auth)"
+	},
+	"access-list.auth-mode.forward-auth": {
+		"defaultMessage": "Väline edastusautentimine (SSO)"
+	},
+	"access-list.auth-mode.help": {
+		"defaultMessage": "Edastusautentimine annab iga päringu üle välisele autentimisteenusele, näiteks Authelia, Authentik või Tinyauth."
+	},
+	"access-list.forward-auth.preset": {
+		"defaultMessage": "Teenuse eelseade"
+	},
+	"access-list.forward-auth.preset-users": {
+		"defaultMessage": "Eelseadistatud kasutajad"
+	},
+	"access-list.forward-auth.preset-users.help": {
+		"defaultMessage": "Komaga eraldatud kasutajanimed. Seda nimekirja kasutavad proxy-hostid pakuvad neid SSO-kasutajate valikuna."
+	},
+	"access-list.forward-auth.preset.custom": {
+		"defaultMessage": "Kohandatud"
+	},
+	"access-list.forward-auth.redirect-header": {
+		"defaultMessage": "Suunamise päis"
+	},
+	"access-list.forward-auth.redirect-header.help": {
+		"defaultMessage": "Kontrollvastuse päis, mis sisaldab sisselogimise URL-i. Tinyauth saadab x-tinyauth-location."
+	},
+	"access-list.forward-auth.redirect-type": {
+		"defaultMessage": "Sisselogimata kasutajate suunamine"
+	},
+	"access-list.forward-auth.redirect-type.header": {
+		"defaultMessage": "Vastuse päise abil"
+	},
+	"access-list.forward-auth.redirect-type.url": {
+		"defaultMessage": "Fikseeritud URL-ile"
+	},
+	"access-list.forward-auth.redirect-url": {
+		"defaultMessage": "Suunamise URL"
+	},
+	"access-list.forward-auth.redirect-url.help": {
+		"defaultMessage": "Sisselogimise URL. Lubatud on nginx muutujad nagu $scheme, $http_host ja $request_uri."
+	},
+	"access-list.forward-auth.user-header": {
+		"defaultMessage": "Kasutaja päis (valikuline)"
+	},
+	"access-list.forward-auth.user-header.help": {
+		"defaultMessage": "Kontrollvastuse päis, mis sisaldab kasutajanime. See edastatakse rakendusele päisega X-Forwarded-User."
+	},
+	"access-list.forward-auth.verify-url": {
+		"defaultMessage": "Kontrolli URL"
+	},
+	"access-list.forward-auth.verify-url.help": {
+		"defaultMessage": "Autentimisteenuse URL, mida kutsutakse Nginx Proxy Manageri konteineri seest. Päringu lubamiseks peab vastus olema 2xx, keelamiseks 401 või 403."
+	},
 	"access-list.help-rules-last": {
 		"defaultMessage": "Kui vähemalt üks reegel on olemas, lisatakse lõppu keeld kõigile ülejäänutele"
 	},
@@ -401,6 +458,15 @@
 	"error.access.duplicate-usernames": {
 		"defaultMessage": "Kasutajanimed peavad olema unikaalsed"
 	},
+	"error.access.forward-auth-redirect-header": {
+		"defaultMessage": "Suunamise päis on kohustuslik"
+	},
+	"error.access.forward-auth-redirect-url": {
+		"defaultMessage": "Suunamise URL on kohustuslik"
+	},
+	"error.access.forward-auth-verify-url": {
+		"defaultMessage": "Kontrolli URL on kohustuslik"
+	},
 	"error.invalid-auth": {
 		"defaultMessage": "Vale e-post või parool"
 	},
@@ -427,6 +493,9 @@
 	},
 	"error.passwords-must-match": {
 		"defaultMessage": "Paroolid peavad klappima"
+	},
+	"error.proxy-host.sso-users-required": {
+		"defaultMessage": "Vali vähemalt üks SSO-kasutaja."
 	},
 	"error.required": {
 		"defaultMessage": "See on kohustuslik"
@@ -676,6 +745,18 @@
 	},
 	"proxy-host.forward-host": {
 		"defaultMessage": "Edastuse hostinimi / IP"
+	},
+	"proxy-host.sso-users": {
+		"defaultMessage": "Lubatud SSO-kasutajad"
+	},
+	"proxy-host.sso-users.help": {
+		"defaultMessage": "Komaga eraldatud kasutajanimed, kellele edastusautentimine juurdepääsu lubab. Tühjaks jätmise korral lubatakse kõiki autenditud kasutajaid."
+	},
+	"proxy-host.sso-users.no-preset": {
+		"defaultMessage": "Sellel juurdepääsunimekirjal pole eelseadistatud kasutajaid; sisesta lubatud kasutajanimed."
+	},
+	"proxy-host.sso-users.preset-help": {
+		"defaultMessage": "Vali vähemalt üks kasutaja, kellel on sellele hostile juurdepääs."
 	},
 	"proxy-hosts": {
 		"defaultMessage": "Puhverserverid"

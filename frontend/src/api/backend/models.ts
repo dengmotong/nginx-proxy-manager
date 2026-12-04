@@ -82,11 +82,21 @@ export interface AccessList {
 	meta: Record<string, any>;
 	satisfyAny: boolean;
 	passAuth: boolean;
+	authMode?: "basic" | "forward_auth";
+	forwardAuth?: AccessListForwardAuth | null;
 	proxyHostCount?: number;
 	// Expansions:
 	owner?: User;
 	items?: AccessListItem[];
 	clients?: AccessListClient[];
+}
+
+export interface AccessListForwardAuth {
+	verifyUrl: string;
+	redirectHeader?: string;
+	redirectUrl?: string;
+	userHeader?: string;
+	presetUsers?: string[];
 }
 
 export interface AccessListItem {
@@ -151,6 +161,7 @@ export interface ProxyHost {
 	cachingEnabled: boolean;
 	blockExploits: boolean;
 	advancedConfig: string;
+	ssoUsers?: string;
 	meta: Record<string, any>;
 	allowWebsocketUpgrade: boolean;
 	http2Support: boolean;

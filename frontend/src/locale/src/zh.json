@@ -8,6 +8,63 @@
 	"access-list.auth-count": {
 		"defaultMessage": "{count} 个用户"
 	},
+	"access-list.auth-mode": {
+		"defaultMessage": "认证方式"
+	},
+	"access-list.auth-mode.basic": {
+		"defaultMessage": "本地用户（HTTP Basic Auth）"
+	},
+	"access-list.auth-mode.forward-auth": {
+		"defaultMessage": "外部转发认证（SSO）"
+	},
+	"access-list.auth-mode.help": {
+		"defaultMessage": "转发认证会把每个请求交给外部认证服务（如 Authelia、Authentik、Tinyauth）校验。"
+	},
+	"access-list.forward-auth.preset": {
+		"defaultMessage": "服务商预设"
+	},
+	"access-list.forward-auth.preset-users": {
+		"defaultMessage": "预设用户"
+	},
+	"access-list.forward-auth.preset-users.help": {
+		"defaultMessage": "逗号分隔的用户名。代理主机使用此访问列表时可从这里选择 SSO 用户。"
+	},
+	"access-list.forward-auth.preset.custom": {
+		"defaultMessage": "自定义"
+	},
+	"access-list.forward-auth.redirect-header": {
+		"defaultMessage": "跳转响应头"
+	},
+	"access-list.forward-auth.redirect-header.help": {
+		"defaultMessage": "验证响应中携带登录地址的响应头。Tinyauth 使用 x-tinyauth-location。"
+	},
+	"access-list.forward-auth.redirect-type": {
+		"defaultMessage": "未登录用户的跳转方式"
+	},
+	"access-list.forward-auth.redirect-type.header": {
+		"defaultMessage": "使用响应头"
+	},
+	"access-list.forward-auth.redirect-type.url": {
+		"defaultMessage": "跳转到固定地址"
+	},
+	"access-list.forward-auth.redirect-url": {
+		"defaultMessage": "跳转地址"
+	},
+	"access-list.forward-auth.redirect-url.help": {
+		"defaultMessage": "登录地址，可使用 $scheme、$http_host、$request_uri 等 nginx 变量。"
+	},
+	"access-list.forward-auth.user-header": {
+		"defaultMessage": "用户头（可选）"
+	},
+	"access-list.forward-auth.user-header.help": {
+		"defaultMessage": "验证响应中携带用户名的响应头，会以 X-Forwarded-User 传给你的应用。"
+	},
+	"access-list.forward-auth.verify-url": {
+		"defaultMessage": "验证地址"
+	},
+	"access-list.forward-auth.verify-url.help": {
+		"defaultMessage": "认证服务的地址，由 Nginx Proxy Manager 容器内部访问。返回 2xx 表示放行，返回 401 或 403 表示拒绝。"
+	},
 	"access-list.help-rules-last": {
 		"defaultMessage": "当至少存在1条规则时，此拒绝所有规则将被添加到最后"
 	},
@@ -314,6 +371,15 @@
 	"error.access.duplicate-usernames": {
 		"defaultMessage": "授权用户名必须唯一"
 	},
+	"error.access.forward-auth-redirect-header": {
+		"defaultMessage": "必须填写跳转响应头"
+	},
+	"error.access.forward-auth-redirect-url": {
+		"defaultMessage": "必须填写跳转地址"
+	},
+	"error.access.forward-auth-verify-url": {
+		"defaultMessage": "必须填写验证地址"
+	},
 	"error.invalid-auth": {
 		"defaultMessage": "无效的邮箱或密码"
 	},
@@ -340,6 +406,9 @@
 	},
 	"error.passwords-must-match": {
 		"defaultMessage": "密码必须匹配"
+	},
+	"error.proxy-host.sso-users-required": {
+		"defaultMessage": "请至少选择一个 SSO 用户。"
 	},
 	"error.required": {
 		"defaultMessage": "此项为必填项"
@@ -511,6 +580,18 @@
 	},
 	"proxy-host.forward-host": {
 		"defaultMessage": "转发主机名 / IP"
+	},
+	"proxy-host.sso-users": {
+		"defaultMessage": "SSO 允许用户"
+	},
+	"proxy-host.sso-users.help": {
+		"defaultMessage": "允许通过转发认证的用户名，逗号分隔；留空表示所有已认证用户。"
+	},
+	"proxy-host.sso-users.no-preset": {
+		"defaultMessage": "该访问列表没有预设用户，请手动填写允许的用户名。"
+	},
+	"proxy-host.sso-users.preset-help": {
+		"defaultMessage": "至少选择一个允许访问该主机的用户。"
 	},
 	"proxy-hosts": {
 		"defaultMessage": "代理服务列表"

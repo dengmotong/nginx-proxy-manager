@@ -45,6 +45,15 @@ export const patterns = {
 	clientIpv6: String.raw`^(?:(?:[0-9A-Fa-f]{1,4}:){7}(?:[0-9A-Fa-f]{1,4}|:)|(?:[0-9A-Fa-f]{1,4}:){6}(?::[0-9A-Fa-f]{1,4}|(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(?:\.(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}|:)|(?:[0-9A-Fa-f]{1,4}:){5}(?:(?::[0-9A-Fa-f]{1,4}){1,2}|:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(?:\.(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}|:)|(?:[0-9A-Fa-f]{1,4}:){4}(?:(?::[0-9A-Fa-f]{1,4}){1,3}|(?::[0-9A-Fa-f]{1,4})?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(?:\.(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}|:)|(?:[0-9A-Fa-f]{1,4}:){3}(?:(?::[0-9A-Fa-f]{1,4}){1,4}|(?::[0-9A-Fa-f]{1,4}){0,2}:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(?:\.(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}|:)|(?:[0-9A-Fa-f]{1,4}:){2}(?:(?::[0-9A-Fa-f]{1,4}){1,5}|(?::[0-9A-Fa-f]{1,4}){0,3}:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(?:\.(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}|:)|(?:[0-9A-Fa-f]{1,4}:)(?:(?::[0-9A-Fa-f]{1,4}){1,6}|(?::[0-9A-Fa-f]{1,4}){0,4}:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(?:\.(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}|:)|:(?:(?::[0-9A-Fa-f]{1,4}){1,7}|(?::[0-9A-Fa-f]{1,4}){0,5}:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(?:\.(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}|:))(?:/(?:[0-9]|[1-9][0-9]|1[01][0-9]|12[0-8]))?$`,
 	// htpasswd user name: a ":" or a line break would corrupt the file
 	accessUsername: String.raw`^[^:\p{Cc}]+$`,
+	// Forward authentication: where the auth subrequest is sent. This is a proxy_pass target,
+	// so no "$" (variables would be expanded), and no "#" (starts a comment).
+	forwardAuthUrl: String.raw`^https?://[A-Za-z0-9._~:/?\[\]@!&()*+,=%-]+$`,
+	// Forward authentication redirect target. "$" is allowed on purpose: it is written as an
+	// error_page URI so operators can use $scheme/$http_host/$request_uri (e.g. "?rd=$scheme://...").
+	forwardAuthRedirect: String.raw`^https?://[A-Za-z0-9._~:/?\[\]@!$&()*+,=%-]+$`,
+	// An HTTP response header name read by auth_request_set. It becomes part of a variable name
+	// ($upstream_http_<name>), where "-" is written as "_".
+	headerName: "^[A-Za-z0-9-]{1,64}$",
 };
 
 const re = Object.fromEntries(Object.entries(patterns).map(([k, v]) => [k, new RegExp(v, "u")]));
@@ -82,6 +91,35 @@ export const assertAccessListRenderable = (label, accessList) => {
 		// "address" is rendered unquoted ("allow <address>;")
 		if (typeof client.address !== "string" || unsafeToken.test(client.address)) {
 			throw unsafeValueError(`${label}: access list client address ${describe(client.address)} is not allowed`);
+		}
+	}
+
+	if (accessList?.auth_mode === "forward_auth") {
+		const forwardAuth = accessList.forward_auth;
+		if (!forwardAuth || typeof forwardAuth !== "object") {
+			// Nothing to render: _access.conf denies all when the config is missing
+			return;
+		}
+
+		const check = (ok, what, value) => {
+			if (!ok) {
+				throw unsafeValueError(`${label}: forward authentication ${what} ${describe(value)} is not allowed`);
+			}
+		};
+
+		// proxy_pass target: must be a plain http(s) URL without variables
+		check(isValid("forwardAuthUrl", forwardAuth.verify_url), "verify URL", forwardAuth.verify_url);
+
+		// error_page target: a URL, optionally using nginx variables
+		if (forwardAuth.redirect_url) {
+			check(isValid("forwardAuthRedirect", forwardAuth.redirect_url), "redirect URL", forwardAuth.redirect_url);
+		}
+
+		// response header names, read through $upstream_http_<name>
+		for (const key of ["redirect_header", "user_header"]) {
+			if (forwardAuth[key]) {
+				check(isValid("headerName", forwardAuth[key]), key.replace(/_/g, " "), forwardAuth[key]);
+			}
 		}
 	}
 };

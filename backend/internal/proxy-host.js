@@ -2,14 +2,59 @@ import _ from "lodash";
 import errs from "../lib/error.js";
 import { castJsonIfNeed } from "../lib/helpers.js";
 import utils from "../lib/utils.js";
+import accessListModel from "../models/access_list.js";
 import proxyHostModel, { scopeToOwnerOrAllowed } from "../models/proxy_host.js";
 import internalAuditLog from "./audit-log.js";
 import internalCertificate from "./certificate.js";
+import { clearSsoCache } from "./forward-auth.js";
 import internalHost from "./host.js";
 import internalNginx from "./nginx.js";
 
 const omissions = () => {
 	return ["is_deleted", "owner.is_deleted"];
+};
+
+/**
+ * Keeps the per-host SSO allow list in one canonical form ("alice,bob"), so the
+ * gatekeeper does not have to deal with spaces or empty entries.
+ *
+ * @param   {String}  value
+ * @returns {String}
+ */
+/**
+ * A proxy host that uses a forward-auth access list must name at least one user:
+ * an empty allow list means "every authenticated user", which is too easy to
+ * save by accident, so the UI always submits a selection.
+ *
+ * @param   {Object}  data
+ * @param   {Object}  [existing]
+ * @returns {Promise}
+ */
+const assertSsoUsersSelected = async (data, existing) => {
+	if (typeof data.sso_users !== "string" || data.sso_users.trim() !== "") {
+		return;
+	}
+
+	const accessListId = data.access_list_id ?? existing?.access_list_id;
+	if (!accessListId) {
+		return;
+	}
+
+	const list = await accessListModel.query().where({ id: accessListId, is_deleted: 0 }).first();
+	if (list && list.auth_mode === "forward_auth") {
+		throw new errs.ValidationError("error.proxy-host.sso-users-required");
+	}
+};
+
+const normalizeSsoUsers = (value) => {
+	if (typeof value !== "string") {
+		return value;
+	}
+	return value
+		.split(",")
+		.map((name) => name.trim())
+		.filter(Boolean)
+		.join(",");
 };
 
 const internalProxyHost = {
@@ -65,9 +110,18 @@ const internalProxyHost = {
 					thisData.advanced_config = "";
 				}
 
+				if (typeof thisData.sso_users !== "undefined") {
+					thisData.sso_users = normalizeSsoUsers(thisData.sso_users);
+				}
+
 				internalHost.assertAdvancedConfigAllowed(access, thisData);
 
-				return proxyHostModel.query().insertAndFetch(thisData).then(utils.omitRow(omissions()));
+				return assertSsoUsersSelected(thisData).then(() => proxyHostModel.query().insertAndFetch(thisData))
+					.then(utils.omitRow(omissions()))
+					.then((newRow) => {
+						clearSsoCache();
+						return newRow;
+					});
 			})
 			.then((row) => {
 				if (createCertificate) {
@@ -163,7 +217,7 @@ const internalProxyHost = {
 			.then(() => {
 				return internalProxyHost.get(access, { id: thisData.id });
 			})
-			.then((row) => {
+			.then(async (row) => {
 				if (row.id !== thisData.id) {
 					// Sanity check that something crazy hasn't happened
 					throw new errs.InternalValidationError(
@@ -173,6 +227,8 @@ const internalProxyHost = {
 
 				// Before the certificate is created, so a refused request doesn't leave one behind
 				internalHost.assertAdvancedConfigAllowed(access, thisData, row);
+
+				await assertSsoUsersSelected(thisData, row);
 
 				if (createCertificate) {
 					return internalCertificate
@@ -202,12 +258,18 @@ const internalProxyHost = {
 
 				thisData = internalHost.cleanSslHstsData(thisData, row);
 
+				if (typeof thisData.sso_users !== "undefined") {
+					thisData.sso_users = normalizeSsoUsers(thisData.sso_users);
+				}
+
 				return proxyHostModel
 					.query()
 					.where({ id: thisData.id })
 					.patch(thisData)
 					.then(utils.omitRow(omissions()))
 					.then((saved_row) => {
+						clearSsoCache();
+
 						// Add to audit log
 						return internalAuditLog
 							.add(access, {
@@ -307,6 +369,9 @@ const internalProxyHost = {
 					.where("id", row.id)
 					.patch({
 						is_deleted: 1,
+					})
+					.then(() => {
+						clearSsoCache();
 					})
 					.then(() => {
 						// Delete Nginx Config

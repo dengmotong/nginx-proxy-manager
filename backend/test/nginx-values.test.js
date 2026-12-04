@@ -210,6 +210,46 @@ const cases = {
 		injections: [],
 		rejected: ["a:b", "a\nroot:$apr1$x$y", "\u0000"],
 	},
+	forwardAuthUrl: {
+		valid: ["http://auth:3000/api/auth/nginx", "https://sso.example.com/verify", "http://10.0.0.5:9091/api/verify?rd=1"],
+		injections: ["http://auth:3000/x; return 200", "http://auth:3000/x\nreturn 200", "http://auth:3000/x { }"],
+		rejected: [
+			"auth:3000/api",
+			"ftp://auth/verify",
+			"http://auth/$host",
+			"http://auth/a b",
+			"http://auth/a#b",
+			"http://auth/a{b",
+			"http://auth/a\\b",
+			'http://auth/a"b',
+		],
+	},
+	forwardAuthRedirect: {
+		valid: [
+			"https://auth.example.com/?rd=$scheme://$http_host$request_uri",
+			"https://auth.example.com/login",
+			"https://auth.example.com/?x=1&y=2",
+		],
+		injections: [
+			"https://auth.example.com/; return 200",
+			"https://auth.example.com/x\nreturn 200",
+			"https://auth.example.com/{ }",
+		],
+		rejected: [
+			"/login",
+			"auth.example.com/login",
+			"https://auth.example.com/a#b",
+			"https://auth.example.com/a b",
+			"$scheme://auth.example.com",
+			"https://auth.example.com/a\\b",
+			'https://auth.example.com/a"b',
+		],
+	},
+	headerName: {
+		valid: ["x-tinyauth-location", "Remote-User", "X-Auth-Request-Email", "a"],
+		injections: ["x; return 200; #", "x\nreturn 200", "x} y"],
+		rejected: ["", "x:y", "x/y", "x y", "x$y", "ü", "a".repeat(65)],
+	},
 };
 
 const checkers = {
@@ -221,6 +261,9 @@ const checkers = {
 	domainName: (v) => isValid("domainName", v),
 	clientAddress: isValidClientAddress,
 	accessUsername: (v) => isValid("accessUsername", v),
+	forwardAuthUrl: (v) => isValid("forwardAuthUrl", v),
+	forwardAuthRedirect: (v) => isValid("forwardAuthRedirect", v),
+	headerName: (v) => isValid("headerName", v),
 };
 
 describe("nginx value rules", () => {
@@ -329,6 +372,71 @@ describe("API request validation", async () => {
 			["/nginx/access-lists", "post", (v) => ({ name: "x", items: [{ username: v, password: "pw" }] })],
 			["/nginx/access-lists/{listID}", "put", (v) => ({ items: [{ username: v, password: "pw" }] })],
 		],
+		forwardAuthUrl: [
+			[
+				"/nginx/access-lists",
+				"post",
+				(v) => ({
+					name: "x",
+					auth_mode: "forward_auth",
+					forward_auth: { verify_url: v, redirect_header: "x-tinyauth-location" },
+				}),
+			],
+			[
+				"/nginx/access-lists/{listID}",
+				"put",
+				(v) => ({
+					auth_mode: "forward_auth",
+					forward_auth: { verify_url: v, redirect_header: "x-tinyauth-location" },
+				}),
+			],
+		],
+		forwardAuthRedirect: [
+			[
+				"/nginx/access-lists",
+				"post",
+				(v) => ({
+					name: "x",
+					auth_mode: "forward_auth",
+					forward_auth: { verify_url: "http://auth:3000/verify", redirect_url: v },
+				}),
+			],
+			[
+				"/nginx/access-lists/{listID}",
+				"put",
+				(v) => ({
+					auth_mode: "forward_auth",
+					forward_auth: { verify_url: "http://auth:3000/verify", redirect_url: v },
+				}),
+			],
+		],
+		headerName: [
+			[
+				"/nginx/access-lists",
+				"post",
+				(v) => ({
+					name: "x",
+					auth_mode: "forward_auth",
+					forward_auth: {
+						verify_url: "http://auth:3000/verify",
+						redirect_header: "x-tinyauth-location",
+						user_header: v,
+					},
+				}),
+			],
+			[
+				"/nginx/access-lists/{listID}",
+				"put",
+				(v) => ({
+					auth_mode: "forward_auth",
+					forward_auth: {
+						verify_url: "http://auth:3000/verify",
+						redirect_header: "x-tinyauth-location",
+						user_header: v,
+					},
+				}),
+			],
+		],
 	};
 
 	const validate = (path, method, payload) => {
@@ -373,6 +481,11 @@ describe("API request validation", async () => {
 		assert.equal(body("/nginx/streams", "post").properties.forwarding_host.anyOf[0].pattern, patterns.streamDomain);
 		assert.equal(al.clients.items.properties.address.oneOf[1].pattern, patterns.clientIpv6);
 		assert.equal(al.items.items.properties.username.pattern, patterns.accessUsername);
+		const fa = al.forward_auth.anyOf[1].properties;
+		assert.equal(fa.verify_url.pattern, patterns.forwardAuthUrl);
+		assert.equal(fa.redirect_url.pattern, patterns.forwardAuthRedirect);
+		assert.equal(fa.redirect_header.pattern, patterns.headerName);
+		assert.equal(fa.user_header.pattern, patterns.headerName);
 	});
 });
 
@@ -427,6 +540,32 @@ describe("rendered templates", () => {
 		access_list_id: 1,
 		access_list: { items: [], clients: [{ directive: "allow", address: v }], satisfy_any: false },
 	});
+	// The header-based redirect wins over the URL one, so each redirect field is tested on its own
+	const forwardAuthCtx = (field) => (v) => ({
+		access_list_id: 1,
+		access_list: {
+			id: 1,
+			name: "Forward Auth",
+			auth_mode: "forward_auth",
+			items: [],
+			clients: [],
+			satisfy_any: false,
+			pass_auth: true,
+			forward_auth:
+				field === "redirect_url"
+					? { verify_url: "http://auth:3000/api/auth/nginx", redirect_url: v }
+					: {
+							verify_url: "http://auth:3000/api/auth/nginx",
+							redirect_header: "x-tinyauth-location",
+							[field]: v,
+						},
+		},
+	});
+	// The verify URL is rendered in the proxy host, inside the internal location
+	const forwardAuthHostCtx = (v) => ({
+		...proxyCtx("domain_names")(["app.example.com"]),
+		forward_auth_lists: [{ id: 1, forward_auth: { verify_url: v } }],
+	});
 
 	// A location modifier is a separate argument, so compare with a plain path using the same one
 	const plainPath = (v) => {
@@ -447,6 +586,14 @@ describe("rendered templates", () => {
 		streamHost: [["stream.conf", streamCtx, "backend"]],
 		domainName: [["proxy_host.conf", (v) => proxyCtx("domain_names")([v]), "example.com"]],
 		clientAddress: [["_access.conf", accessCtx, "10.0.0.1"]],
+		forwardAuthUrl: [["proxy_host.conf", forwardAuthHostCtx, "http://auth:3000/api/auth/nginx"]],
+		forwardAuthRedirect: [
+			["_access.conf", forwardAuthCtx("redirect_url"), "https://auth.example.com/?rd=$scheme://$http_host$request_uri"],
+		],
+		headerName: [
+			["_access.conf", forwardAuthCtx("redirect_header"), "x-tinyauth-location"],
+			["_access.conf", forwardAuthCtx("user_header"), "Remote-User"],
+		],
 	};
 
 	for (const [name, list] of Object.entries(targets)) {
@@ -482,6 +629,48 @@ describe("rendered templates", () => {
 			assert.equal(loc.args.join(" "), v.replace(/ +/, " "));
 		}
 	});
+
+	it("forward authentication renders auth_request instead of a password file", async () => {
+		const text = await render("_access.conf", forwardAuthCtx("verify_url")("http://auth:3000/api/auth/nginx"));
+
+		assert.ok(text.includes("auth_request /__npm_forward_auth_1;"));
+		assert.ok(text.includes("auth_basic off;"));
+		assert.ok(text.includes("$upstream_http_x_tinyauth_location"));
+		assert.ok(text.includes("error_page 401 403 =302 $npm_auth_redirect_1;"));
+		assert.ok(!text.includes("auth_basic_user_file"));
+	});
+
+	it("forward authentication without a verify URL denies all", async () => {
+		const text = await render("_access.conf", {
+			access_list_id: 1,
+			access_list: { id: 1, name: "x", auth_mode: "forward_auth", items: [], clients: [], forward_auth: null },
+		});
+
+		assert.ok(text.includes("deny all;"));
+		assert.ok(!text.includes("auth_request"));
+	});
+
+	it("proxy host writes one internal location per forward auth list", async () => {
+		const ctx = {
+			...proxyCtx("domain_names")(["app.example.com"]),
+			forward_auth_lists: [
+				{ id: 5, forward_auth: { verify_url: "http://auth:3000/api/auth/nginx" } },
+				{ id: 9, forward_auth: { verify_url: "http://other:9091/api/verify" } },
+			],
+		};
+		const text = await render("proxy_host.conf", ctx);
+
+		for (const [id, url] of [
+			[5, "http://auth:3000/api/auth/nginx"],
+			[9, "http://other:9091/api/verify"],
+		]) {
+			const loc = find(parseNginx(text), "location");
+			assert.ok(loc, "no location rendered");
+			assert.ok(text.includes(`location = /__npm_forward_auth_${id} {`));
+			assert.ok(text.includes(`proxy_pass ${url};`));
+		}
+		assert.ok(text.includes("internal;"));
+	});
 });
 
 describe("render-time check (rows saved before validation)", () => {
@@ -501,6 +690,20 @@ describe("render-time check (rows saved before validation)", () => {
 		assertHostRenderable(
 			"proxy_host",
 			host({ access_list: { clients: [{ directive: "allow", address: "10.0.0.0/8" }] } }),
+		);
+		assertHostRenderable(
+			"proxy_host",
+			host({
+				access_list: {
+					auth_mode: "forward_auth",
+					clients: [],
+					forward_auth: {
+						verify_url: "http://auth:3000/api/auth/nginx",
+						redirect_header: "x-tinyauth-location",
+						user_header: "remote-user",
+					},
+				},
+			}),
 		);
 	});
 
@@ -545,6 +748,39 @@ describe("render-time check (rows saved before validation)", () => {
 		}
 		for (const v of cases.clientAddress.injections) {
 			refuse("proxy_host", host({ access_list: { clients: [{ directive: "allow", address: v }] } }), "address");
+		}
+		for (const v of cases.forwardAuthUrl.injections) {
+			refuse(
+				"proxy_host",
+				host({ access_list: { auth_mode: "forward_auth", clients: [], forward_auth: { verify_url: v } } }),
+				"verify URL",
+			);
+		}
+		for (const v of cases.forwardAuthRedirect.injections) {
+			refuse(
+				"proxy_host",
+				host({
+					access_list: {
+						auth_mode: "forward_auth",
+						clients: [],
+						forward_auth: { verify_url: "http://auth/verify", redirect_url: v },
+					},
+				}),
+				"redirect URL",
+			);
+		}
+		for (const v of cases.headerName.injections) {
+			refuse(
+				"proxy_host",
+				host({
+					access_list: {
+						auth_mode: "forward_auth",
+						clients: [],
+						forward_auth: { verify_url: "http://auth/verify", redirect_header: v },
+					},
+				}),
+				"redirect header",
+			);
 		}
 	});
 });

@@ -73,6 +73,13 @@
 			"type": "string",
 			"example": ""
 		},
+		"sso_users": {
+			"type": "string",
+			"description": "Comma separated forward-auth usernames allowed through this host. Empty means any authenticated user.",
+			"pattern": "^(?:[A-Za-z0-9._-]+(?:,[A-Za-z0-9._-]+)*)?$",
+			"maxLength": 255,
+			"example": "alice,bob"
+		},
 		"meta": {
 			"type": "object",
 			"example": {

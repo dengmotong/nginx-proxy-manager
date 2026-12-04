@@ -40,6 +40,8 @@
                                 "meta": {},
                                 "satisfy_any": false,
                                 "pass_auth": false,
+                                "auth_mode": "basic",
+                                "forward_auth": null,
                                 "proxy_host_count": 1
                             }
                         }

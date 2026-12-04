@@ -65,6 +65,63 @@
 	"access-list.auth-count": {
 		"defaultMessage": "{count} {count, plural, one {Usuário} other {Usuários}}"
 	},
+	"access-list.auth-mode": {
+		"defaultMessage": "Autenticação"
+	},
+	"access-list.auth-mode.basic": {
+		"defaultMessage": "Usuários locais (HTTP Basic Auth)"
+	},
+	"access-list.auth-mode.forward-auth": {
+		"defaultMessage": "Autenticação encaminhada externa (SSO)"
+	},
+	"access-list.auth-mode.help": {
+		"defaultMessage": "A autenticação encaminhada delega cada requisição a um serviço de autenticação externo, como Authelia, Authentik ou Tinyauth."
+	},
+	"access-list.forward-auth.preset": {
+		"defaultMessage": "Predefinição do provedor"
+	},
+	"access-list.forward-auth.preset-users": {
+		"defaultMessage": "Usuários predefinidos"
+	},
+	"access-list.forward-auth.preset-users.help": {
+		"defaultMessage": "Nomes de usuário separados por vírgula. Os proxy hosts que usam esta lista os oferecem como seleção de usuários SSO."
+	},
+	"access-list.forward-auth.preset.custom": {
+		"defaultMessage": "Personalizado"
+	},
+	"access-list.forward-auth.redirect-header": {
+		"defaultMessage": "Cabeçalho de redirecionamento"
+	},
+	"access-list.forward-auth.redirect-header.help": {
+		"defaultMessage": "Cabeçalho de resposta do endpoint de verificação que contém a URL de login. O Tinyauth envia x-tinyauth-location."
+	},
+	"access-list.forward-auth.redirect-type": {
+		"defaultMessage": "Redirecionar usuários não autenticados"
+	},
+	"access-list.forward-auth.redirect-type.header": {
+		"defaultMessage": "Usando um cabeçalho de resposta"
+	},
+	"access-list.forward-auth.redirect-type.url": {
+		"defaultMessage": "Para uma URL fixa"
+	},
+	"access-list.forward-auth.redirect-url": {
+		"defaultMessage": "URL de redirecionamento"
+	},
+	"access-list.forward-auth.redirect-url.help": {
+		"defaultMessage": "URL de login. Variáveis do nginx como $scheme, $http_host e $request_uri são permitidas."
+	},
+	"access-list.forward-auth.user-header": {
+		"defaultMessage": "Cabeçalho de usuário (opcional)"
+	},
+	"access-list.forward-auth.user-header.help": {
+		"defaultMessage": "Cabeçalho de resposta do endpoint de verificação que contém o nome do usuário. Ele é encaminhado para o seu aplicativo como X-Forwarded-User."
+	},
+	"access-list.forward-auth.verify-url": {
+		"defaultMessage": "URL de verificação"
+	},
+	"access-list.forward-auth.verify-url.help": {
+		"defaultMessage": "URL do serviço de autenticação, chamada de dentro do contêiner do Nginx Proxy Manager. Ela deve responder 2xx para permitir a requisição, e 401 ou 403 para negá-la."
+	},
 	"access-list.help-rules-last": {
 		"defaultMessage": "Quando houver pelo menos 1 regra, esta regra de negar tudo será adicionada por último"
 	},
@@ -401,6 +458,15 @@
 	"error.access.duplicate-usernames": {
 		"defaultMessage": "Os nomes de usuário das Autorizações devem ser únicos"
 	},
+	"error.access.forward-auth-redirect-header": {
+		"defaultMessage": "Um cabeçalho de redirecionamento é obrigatório"
+	},
+	"error.access.forward-auth-redirect-url": {
+		"defaultMessage": "Uma URL de redirecionamento é obrigatória"
+	},
+	"error.access.forward-auth-verify-url": {
+		"defaultMessage": "Uma URL de verificação é obrigatória"
+	},
 	"error.invalid-auth": {
 		"defaultMessage": "E-mail ou senha inválidos"
 	},
@@ -427,6 +493,9 @@
 	},
 	"error.passwords-must-match": {
 		"defaultMessage": "As senhas devem ser iguais"
+	},
+	"error.proxy-host.sso-users-required": {
+		"defaultMessage": "Selecione pelo menos um usuário SSO."
 	},
 	"error.required": {
 		"defaultMessage": "Campo obrigatório"
@@ -676,6 +745,18 @@
 	},
 	"proxy-host.forward-host": {
 		"defaultMessage": "Hostname / IP de Destino"
+	},
+	"proxy-host.sso-users": {
+		"defaultMessage": "Usuários SSO permitidos"
+	},
+	"proxy-host.sso-users.help": {
+		"defaultMessage": "Nomes de usuário separados por vírgula permitidos pela autenticação encaminhada. Deixe vazio para permitir qualquer usuário autenticado."
+	},
+	"proxy-host.sso-users.no-preset": {
+		"defaultMessage": "Esta lista de acesso não tem usuários predefinidos; informe os nomes permitidos."
+	},
+	"proxy-host.sso-users.preset-help": {
+		"defaultMessage": "Selecione pelo menos um usuário permitido neste host."
 	},
 	"proxy-hosts": {
 		"defaultMessage": "Proxy Hosts"

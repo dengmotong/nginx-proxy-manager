@@ -19,6 +19,36 @@ const omissions = () => {
 };
 
 /**
+ * Keeps only the forward authentication values that were actually supplied, so switching a list
+ * back to basic auth does not leave an unreachable verify URL behind.
+ *
+ * @param   {Object}  [data]
+ * @returns {Object|null}
+ */
+const normalizeForwardAuth = (data) => {
+	if (!data || typeof data !== "object") {
+		return null;
+	}
+
+	const forwardAuth = {};
+	for (const key of ["verify_url", "redirect_header", "redirect_url", "user_header"]) {
+		const value = data[key];
+		if (typeof value === "string" && value.trim() !== "") {
+			forwardAuth[key] = value.trim();
+		}
+	}
+
+	if (Array.isArray(data.preset_users)) {
+		// Kept even when empty so clearing the list also clears the stored preset.
+		forwardAuth.preset_users = Array.from(
+			new Set(data.preset_users.map((user) => String(user).trim()).filter(Boolean)),
+		);
+	}
+
+	return Object.keys(forwardAuth).length ? forwardAuth : null;
+};
+
+/**
  * Find proxy hosts that reference an access list in their locations JSON.
  *
  * @param   {Integer}  accessListId
@@ -62,6 +92,8 @@ const internalAccessList = {
 				name: data.name,
 				satisfy_any: data.satisfy_any,
 				pass_auth: data.pass_auth,
+				auth_mode: data.auth_mode || "basic",
+				forward_auth: normalizeForwardAuth(data.forward_auth),
 				owner_user_id: access.token.getUserId(1),
 			})
 			.then(utils.omitRow(omissions()));
@@ -69,8 +101,8 @@ const internalAccessList = {
 		data.id = row.id;
 
 		const promises = [];
-		// Items
-		data.items.map((item) => {
+		// Items (a forward-auth list has none)
+		for (const item of data.items ?? []) {
 			promises.push(
 				accessListAuthModel.query().insert({
 					access_list_id: row.id,
@@ -78,8 +110,7 @@ const internalAccessList = {
 					password: item.password,
 				}),
 			);
-			return true;
-		});
+		}
 
 		await Promise.all(promises);
 
@@ -139,13 +170,26 @@ const internalAccessList = {
 			);
 		}
 
-		// patch name if specified
+		// Patch the list's own fields. Each is only written when it was supplied, so a partial
+		// update can't reset the ones it doesn't mention.
+		const patch = {};
 		if (typeof data.name !== "undefined" && data.name) {
-			await accessListModel.query().where({ id: data.id }).patch({
-				name: data.name,
-				satisfy_any: data.satisfy_any,
-				pass_auth: data.pass_auth,
-			});
+			patch.name = data.name;
+		}
+		if (typeof data.satisfy_any !== "undefined") {
+			patch.satisfy_any = data.satisfy_any;
+		}
+		if (typeof data.pass_auth !== "undefined") {
+			patch.pass_auth = data.pass_auth;
+		}
+		if (typeof data.auth_mode !== "undefined") {
+			patch.auth_mode = data.auth_mode;
+		}
+		if (typeof data.forward_auth !== "undefined") {
+			patch.forward_auth = normalizeForwardAuth(data.forward_auth);
+		}
+		if (Object.keys(patch).length) {
+			await accessListModel.query().where({ id: data.id }).patch(patch);
 		}
 
 		// Check for items and add/update/remove them
@@ -494,8 +538,9 @@ const internalAccessList = {
 		// 2. create empty access file
 		fs.writeFileSync(htpasswdFile, "", { encoding: "utf8" });
 
-		// 3. generate password for each user
-		if (list.items.length) {
+		// 3. generate password for each user. A forward-auth list has no local users, so the file
+		// stays empty and the template never includes it.
+		if (list.auth_mode !== "forward_auth" && list.items.length) {
 			await new Promise((resolve, reject) => {
 				batchflow(list.items)
 					.sequential()

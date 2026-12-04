@@ -30,6 +30,12 @@
 						"pass_auth": {
 							"$ref": "../../../components/access-list-object.json#/properties/pass_auth"
 						},
+						"auth_mode": {
+							"$ref": "../../../components/access-list-object.json#/properties/auth_mode"
+						},
+						"forward_auth": {
+							"$ref": "../../../components/access-list-object.json#/properties/forward_auth"
+						},
 						"items": {
 							"$ref": "../../../common.json#/properties/access_items"
 						},
@@ -42,6 +48,8 @@
 					"name": "My Access List",
 					"satisfy_any": true,
 					"pass_auth": false,
+					"auth_mode": "basic",
+					"forward_auth": null,
 					"items": [
 						{
 							"username": "admin",
@@ -74,6 +82,8 @@
 								"meta": {},
 								"satisfy_any": true,
 								"pass_auth": false,
+								"auth_mode": "basic",
+								"forward_auth": null,
 								"proxy_host_count": 0,
 								"owner": {
 									"id": 1,

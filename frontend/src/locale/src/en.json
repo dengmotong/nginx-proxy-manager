@@ -65,6 +65,63 @@
 	"access-list.auth-count": {
 		"defaultMessage": "{count} {count, plural, one {User} other {Users}}"
 	},
+	"access-list.auth-mode": {
+		"defaultMessage": "Authentication"
+	},
+	"access-list.auth-mode.basic": {
+		"defaultMessage": "Local users (HTTP Basic Auth)"
+	},
+	"access-list.auth-mode.forward-auth": {
+		"defaultMessage": "External forward authentication (SSO)"
+	},
+	"access-list.auth-mode.help": {
+		"defaultMessage": "Forward authentication delegates every request to an external auth service such as Authelia, Authentik or Tinyauth."
+	},
+	"access-list.forward-auth.preset": {
+		"defaultMessage": "Provider preset"
+	},
+	"access-list.forward-auth.preset-users": {
+		"defaultMessage": "Preset users"
+	},
+	"access-list.forward-auth.preset-users.help": {
+		"defaultMessage": "Comma separated usernames. Proxy hosts using this list offer them as the SSO user selection."
+	},
+	"access-list.forward-auth.preset.custom": {
+		"defaultMessage": "Custom"
+	},
+	"access-list.forward-auth.redirect-header": {
+		"defaultMessage": "Redirect header"
+	},
+	"access-list.forward-auth.redirect-header.help": {
+		"defaultMessage": "Response header of the verify endpoint that carries the login URL. Tinyauth sends x-tinyauth-location."
+	},
+	"access-list.forward-auth.redirect-type": {
+		"defaultMessage": "Redirect unauthenticated users"
+	},
+	"access-list.forward-auth.redirect-type.header": {
+		"defaultMessage": "Using a response header"
+	},
+	"access-list.forward-auth.redirect-type.url": {
+		"defaultMessage": "To a fixed URL"
+	},
+	"access-list.forward-auth.redirect-url": {
+		"defaultMessage": "Redirect URL"
+	},
+	"access-list.forward-auth.redirect-url.help": {
+		"defaultMessage": "Login URL. nginx variables such as $scheme, $http_host and $request_uri are allowed."
+	},
+	"access-list.forward-auth.user-header": {
+		"defaultMessage": "User header (optional)"
+	},
+	"access-list.forward-auth.user-header.help": {
+		"defaultMessage": "Response header of the verify endpoint that carries the user name. It is forwarded to your app as X-Forwarded-User."
+	},
+	"access-list.forward-auth.verify-url": {
+		"defaultMessage": "Verify URL"
+	},
+	"access-list.forward-auth.verify-url.help": {
+		"defaultMessage": "URL of the auth service, called from inside the Nginx Proxy Manager container. It must answer 2xx to allow a request, and 401 or 403 to deny it."
+	},
 	"access-list.help-rules-last": {
 		"defaultMessage": "When at least 1 rule exists, this deny all rule will be added last"
 	},
@@ -401,6 +458,15 @@
 	"error.access.duplicate-usernames": {
 		"defaultMessage": "Authorization Usernames must be unique"
 	},
+	"error.access.forward-auth-redirect-header": {
+		"defaultMessage": "A redirect header is required"
+	},
+	"error.access.forward-auth-redirect-url": {
+		"defaultMessage": "A redirect URL is required"
+	},
+	"error.access.forward-auth-verify-url": {
+		"defaultMessage": "A verify URL is required"
+	},
 	"error.invalid-auth": {
 		"defaultMessage": "Invalid email or password"
 	},
@@ -427,6 +493,9 @@
 	},
 	"error.passwords-must-match": {
 		"defaultMessage": "Passwords must match"
+	},
+	"error.proxy-host.sso-users-required": {
+		"defaultMessage": "Select at least one SSO user."
 	},
 	"error.required": {
 		"defaultMessage": "This is required"
@@ -676,6 +745,18 @@
 	},
 	"proxy-host.forward-host": {
 		"defaultMessage": "Forward Hostname / IP"
+	},
+	"proxy-host.sso-users": {
+		"defaultMessage": "SSO allowed users"
+	},
+	"proxy-host.sso-users.help": {
+		"defaultMessage": "Comma separated usernames allowed through forward authentication. Leave empty to allow any authenticated user."
+	},
+	"proxy-host.sso-users.no-preset": {
+		"defaultMessage": "This access list has no preset users; enter the allowed usernames."
+	},
+	"proxy-host.sso-users.preset-help": {
+		"defaultMessage": "Select at least one user allowed through this host."
 	},
 	"proxy-hosts": {
 		"defaultMessage": "Proxy Hosts"

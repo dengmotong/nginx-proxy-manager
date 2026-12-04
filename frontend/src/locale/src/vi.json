@@ -65,6 +65,63 @@
 	"access-list.auth-count": {
 		"defaultMessage": "{count} người dùng"
 	},
+	"access-list.auth-mode": {
+		"defaultMessage": "Xác thực"
+	},
+	"access-list.auth-mode.basic": {
+		"defaultMessage": "Người dùng cục bộ (HTTP Basic Auth)"
+	},
+	"access-list.auth-mode.forward-auth": {
+		"defaultMessage": "Xác thực chuyển tiếp bên ngoài (SSO)"
+	},
+	"access-list.auth-mode.help": {
+		"defaultMessage": "Xác thực chuyển tiếp gửi mọi yêu cầu tới một dịch vụ xác thực bên ngoài như Authelia, Authentik hoặc Tinyauth."
+	},
+	"access-list.forward-auth.preset": {
+		"defaultMessage": "Cấu hình sẵn của nhà cung cấp"
+	},
+	"access-list.forward-auth.preset-users": {
+		"defaultMessage": "Người dùng đặt trước"
+	},
+	"access-list.forward-auth.preset-users.help": {
+		"defaultMessage": "Tên người dùng cách nhau bằng dấu phẩy. Các proxy host dùng danh sách này sẽ hiển thị chúng để chọn người dùng SSO."
+	},
+	"access-list.forward-auth.preset.custom": {
+		"defaultMessage": "Tùy chỉnh"
+	},
+	"access-list.forward-auth.redirect-header": {
+		"defaultMessage": "Header chuyển hướng"
+	},
+	"access-list.forward-auth.redirect-header.help": {
+		"defaultMessage": "Header phản hồi của endpoint xác minh chứa URL đăng nhập. Tinyauth gửi x-tinyauth-location."
+	},
+	"access-list.forward-auth.redirect-type": {
+		"defaultMessage": "Chuyển hướng người dùng chưa đăng nhập"
+	},
+	"access-list.forward-auth.redirect-type.header": {
+		"defaultMessage": "Bằng header phản hồi"
+	},
+	"access-list.forward-auth.redirect-type.url": {
+		"defaultMessage": "Tới một URL cố định"
+	},
+	"access-list.forward-auth.redirect-url": {
+		"defaultMessage": "URL chuyển hướng"
+	},
+	"access-list.forward-auth.redirect-url.help": {
+		"defaultMessage": "URL đăng nhập. Có thể dùng các biến nginx như $scheme, $http_host và $request_uri."
+	},
+	"access-list.forward-auth.user-header": {
+		"defaultMessage": "Header người dùng (tùy chọn)"
+	},
+	"access-list.forward-auth.user-header.help": {
+		"defaultMessage": "Header phản hồi của endpoint xác minh chứa tên người dùng. Nó được chuyển tới ứng dụng của bạn dưới dạng X-Forwarded-User."
+	},
+	"access-list.forward-auth.verify-url": {
+		"defaultMessage": "URL xác minh"
+	},
+	"access-list.forward-auth.verify-url.help": {
+		"defaultMessage": "URL của dịch vụ xác thực, được gọi từ bên trong container Nginx Proxy Manager. Trả về 2xx để cho phép, 401 hoặc 403 để từ chối."
+	},
 	"access-list.help-rules-last": {
 		"defaultMessage": "Khi có ít nhất 1 quy tắc, quy tắc từ chối tất cả này sẽ được thêm vào cuối"
 	},
@@ -401,6 +458,15 @@
 	"error.access.duplicate-usernames": {
 		"defaultMessage": "Tên người dùng xác thực không được trùng nhau"
 	},
+	"error.access.forward-auth-redirect-header": {
+		"defaultMessage": "Cần có header chuyển hướng"
+	},
+	"error.access.forward-auth-redirect-url": {
+		"defaultMessage": "Cần có URL chuyển hướng"
+	},
+	"error.access.forward-auth-verify-url": {
+		"defaultMessage": "Cần có URL xác minh"
+	},
 	"error.invalid-auth": {
 		"defaultMessage": "Email hoặc mật khẩu không hợp lệ"
 	},
@@ -427,6 +493,9 @@
 	},
 	"error.passwords-must-match": {
 		"defaultMessage": "Mật khẩu phải khớp"
+	},
+	"error.proxy-host.sso-users-required": {
+		"defaultMessage": "Chọn ít nhất một người dùng SSO."
 	},
 	"error.required": {
 		"defaultMessage": "Trường này là bắt buộc"
@@ -676,6 +745,18 @@
 	},
 	"proxy-host.forward-host": {
 		"defaultMessage": "Hostname / IP đích"
+	},
+	"proxy-host.sso-users": {
+		"defaultMessage": "Người dùng SSO được phép"
+	},
+	"proxy-host.sso-users.help": {
+		"defaultMessage": "Danh sách tên người dùng cách nhau bằng dấu phẩy được phép qua xác thực chuyển tiếp. Để trống để cho phép mọi người dùng đã xác thực."
+	},
+	"proxy-host.sso-users.no-preset": {
+		"defaultMessage": "Danh sách truy cập này chưa có người dùng đặt trước; hãy nhập tên người dùng được phép."
+	},
+	"proxy-host.sso-users.preset-help": {
+		"defaultMessage": "Chọn ít nhất một người dùng được phép truy cập host này."
 	},
 	"proxy-hosts": {
 		"defaultMessage": "Máy chủ proxy"

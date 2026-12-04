@@ -15,9 +15,10 @@ import {
 	NginxConfigField,
 	SSLCertificateField,
 	SSLOptionsFields,
+	SsoUsersField,
 } from "src/components";
 import { FormModal } from "src/components/Form";
-import { useProxyHost, useSetProxyHost, useUser } from "src/hooks";
+import { useAccessLists, useProxyHost, useSetProxyHost, useUser } from "src/hooks";
 import { T } from "src/locale";
 import { MANAGE, PROXY_HOSTS } from "src/modules/Permissions";
 import { validateNumber, validateString } from "src/modules/Validations";
@@ -32,6 +33,7 @@ interface Props extends InnerModalProps {
 }
 const ProxyHostModal = EasyModal.create(({ id, visible, remove }: Props) => {
 	const { data: currentUser, isLoading: userIsLoading, error: userError } = useUser("me");
+	const { data: accessLists } = useAccessLists(["owner"]);
 	const { data, isLoading, error } = useProxyHost(id);
 	const { mutate: setProxyHost } = useSetProxyHost();
 	const [errorMsg, setErrorMsg] = useState<ReactNode | null>(null);
@@ -41,6 +43,14 @@ const ProxyHostModal = EasyModal.create(({ id, visible, remove }: Props) => {
 
 	const onSubmit = async (values: any, { setSubmitting }: any) => {
 		if (isSubmitting) return;
+
+		const selectedList = accessLists?.find((item) => item.id === values.accessListId);
+		if (selectedList?.authMode === "forward_auth" && !String(values.ssoUsers || "").trim()) {
+			setErrorMsg(<T id="error.proxy-host.sso-users-required" />);
+			setSubmitting(false);
+			return;
+		}
+
 		setIsSubmitting(true);
 		setErrorMsg(null);
 
@@ -97,6 +107,7 @@ const ProxyHostModal = EasyModal.create(({ id, visible, remove }: Props) => {
 							forwardHost: data?.forwardHost || "",
 							forwardPort: data?.forwardPort || undefined,
 							accessListId: data?.accessListId || 0,
+							ssoUsers: data?.ssoUsers || "",
 							cachingEnabled: data?.cachingEnabled || false,
 							blockExploits: data?.blockExploits || false,
 							allowWebsocketUpgrade: data?.allowWebsocketUpgrade || false,
@@ -282,6 +293,7 @@ const ProxyHostModal = EasyModal.create(({ id, visible, remove }: Props) => {
 													</div>
 												</div>
 												<AccessField />
+												<SsoUsersField />
 												<div className="my-3">
 													<h4 className="py-2">
 														<T id="options" />
